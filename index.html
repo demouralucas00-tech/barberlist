@@ -2,15 +2,153 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111111">
-  <title>BarberList</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>BarberList</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{padding:25px 20px;background:#191919}
+.logo{font-size:27px;font-weight:bold;color:#d9ad62}
+header p{color:#aaa;margin-bottom:0}
+main{padding:20px;max-width:650px;margin:auto}
+h2{font-size:20px}
+.card{background:#1d1d1d;padding:18px;border-radius:15px;margin:15px 0}
+input,select,button{width:100%;padding:14px;border:0;border-radius:9px;margin:7px 0;font-size:15px}
+input,select{background:#303030;color:white}
+button{background:#d9ad62;color:#151515;font-weight:bold;cursor:pointer}
+.secondary{background:#333;color:white}
+.item{padding:12px;border-bottom:1px solid #383838}
+small{color:#aaa}
+nav{display:flex;gap:8px;margin-bottom:15px}
+nav button{font-size:13px}
+.hidden{display:none}
+</style>
 </head>
 <body>
-  <div id="root">
-    <h1>💈 BarberList</h1>
-    <p>Tu barbería, tus turnos, todo en un solo lugar.</p>
-  </div>
+<header>
+<div class="logo">💈 BarberList</div>
+<p>Tu barbería, organizada.</p>
+</header>
+
+<main>
+<nav>
+<button onclick="show('inicio')">Inicio</button>
+<button onclick="show('turnos')">Turnos</button>
+<button onclick="show('clientes')">Clientes</button>
+</nav>
+
+<section id="inicio">
+<div class="card">
+<h2>Bienvenido a BarberList</h2>
+<p>Administrá tu barbería desde un solo lugar.</p>
+</div>
+<div class="card">
+<h2>Resumen</h2>
+<p>Turnos registrados: <strong id="total">0</strong></p>
+<p>Clientes registrados: <strong id="totalClientes">0</strong></p>
+</div>
+<div class="card">
+<h2>Nuevo turno</h2>
+<input id="nombre" placeholder="Nombre del cliente">
+<input id="telefono" placeholder="Teléfono">
+<input id="fecha" type="date">
+<input id="hora" type="time">
+<select id="servicio">
+<option value="">Elegir servicio</option>
+<option>Corte</option>
+<option>Barba</option>
+<option>Corte + barba</option>
+</select>
+<select id="pago">
+<option>Efectivo</option>
+<option>Pago digital</option>
+</select>
+<button onclick="agregar()">Guardar turno</button>
+</div>
+</section>
+
+<section id="turnos" class="hidden">
+<div class="card">
+<h2>Mis turnos</h2>
+<div id="lista"></div>
+</div>
+</section>
+
+<section id="clientes" class="hidden">
+<div class="card">
+<h2>Mis clientes</h2>
+<div id="listaClientes"></div>
+</div>
+</section>
+</main>
+
+<script>
+let turnos=JSON.parse(localStorage.getItem('turnos')||'[]');
+
+function guardar(){
+localStorage.setItem('turnos',JSON.stringify(turnos));
+actualizar();
+}
+
+function agregar(){
+let nombre=document.getElementById('nombre').value.trim();
+let telefono=document.getElementById('telefono').value.trim();
+let fecha=document.getElementById('fecha').value;
+let hora=document.getElementById('hora').value;
+let servicio=document.getElementById('servicio').value;
+let pago=document.getElementById('pago').value;
+
+if(!nombre||!telefono||!fecha||!hora||!servicio){
+alert('Completá todos los datos');
+return;
+}
+
+turnos.push({nombre,telefono,fecha,hora,servicio,pago});
+guardar();
+alert('¡Turno guardado!');
+document.getElementById('nombre').value='';
+document.getElementById('telefono').value='';
+document.getElementById('fecha').value='';
+document.getElementById('hora').value='';
+document.getElementById('servicio').value='';
+}
+
+function show(id){
+['inicio','turnos','clientes'].forEach(x=>
+document.getElementById(x).classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+actualizar();
+}
+
+function actualizar(){
+document.getElementById('total').textContent=turnos.length;
+document.getElementById('totalClientes').textContent=
+new Set(turnos.map(t=>t.telefono)).size;
+
+document.getElementById('lista').innerHTML=turnos.map((t,i)=>
+`<div class="item">
+<strong>${t.nombre}</strong><br>
+<small>${t.fecha} - ${t.hora} | ${t.servicio} | ${t.pago}</small><br>
+<small>${t.telefono}</small>
+<button class="secondary" onclick="eliminar(${i})">Cancelar turno</button>
+</div>`).join('')||'<p>No hay turnos todavía.</p>';
+
+let clientes=[...new Map(turnos.map(t=>[t.telefono,t])).values()];
+document.getElementById('listaClientes').innerHTML=clientes.map(t=>
+`<div class="item"><strong>${t.nombre}</strong><br><small>${t.telefono}</small></div>`
+).join('')||'<p>No hay clientes todavía.</p>';
+}
+
+function eliminar(i){
+if(confirm('¿Cancelar este turno?')){
+turnos.splice(i,1);
+guardar();
+}
+}
+actualizar();
+</script>
 </body>
 </html>
+
